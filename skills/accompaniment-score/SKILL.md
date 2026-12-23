@@ -1,11 +1,17 @@
 ---
 name: accompaniment-score
-description: Offline piano accompaniment transcription, agent-authored monophonic string arrangement, portrait A4 score engraving, and optional preview rendering via accomp-score.
+description: Reconstruct backing tracks from recordings, review piano transcription, write string parts and engrave ensemble MIDI as MusicXML and PDF. Includes guidance for external stem separation, non-piano parts and mix verification.
 ---
 
 # Accompaniment Score Skill
 
-Start from the closest available musical source. For a score request with existing MIDI, inspect and engrave it directly. For a recording, identify the exact performance by duration, pitch and pickup. If vocals or drums mask the piano, isolate a stem locally before running the piano model. If no usable input exists, report the missing material. A demo only verifies the installation.
+## Choose the starting point
+
+For compatible MIDI, run `inspect` and `engrave` directly. Use `render` for playback. Only use `arrange` to append lines you have written for a solo piano MIDI.
+
+Load the [reconstruction guide](reconstruction.md) for a mixed recording, isolated stems, tempo drift, uncertain notes, non-piano parts, added orchestration or a finished mix. It covers local separation, beat mapping, comparing transcription passes, instrument-specific checks and sampler rendering. Only isolated piano transcription is built into `accomp-score`. Other instruments need external tools or manual work.
+
+Keep recovered parts distinct from new layers. Check playback against the exact recording, including its pickup, modulation and final decay. A successful score audit verifies the transfer from MIDI to notation. It cannot establish transcription accuracy. If the source is missing, report what is needed. The demo only verifies installation.
 
 Resolve linked files from the canonical skill location. Run commands from the repository root and keep output paths outside the source tree. Map private song titles and aliases outside this repository via the local workspace index. Keep private media, checkpoints, and SoundFonts out of version control.
 
@@ -19,38 +25,35 @@ uv pip install -e .
 
 Install system Cairo for engraving. See [audio setup](../../docs/audio.md) for optional transcription and [format contracts](../../docs/rfc.md) for track and JSON details.
 
-## Commands and Output Contracts
+## CLI examples
+
+Run the study from the repository root. The temporary directory keeps the MIDI and score outside the source tree. For a real project, set `work` to a persistent project directory.
 
 ```bash
-accomp-score demo study.mid
-accomp-score inspect study.mid
-accomp-score arrange study.mid examples/strings.json ensemble.mid
-accomp-score engrave ensemble.mid out --title "Tidal Study"
-accomp-score render ensemble.mid out.wav --soundfont bank.sf2
-accomp-score transcribe piano.wav solo.mid --checkpoint model.pth --bpm 96
+work=$(mktemp -d)
+accomp-score demo "$work/study.mid"
+accomp-score inspect "$work/study.mid"
+accomp-score arrange "$work/study.mid" examples/strings.json "$work/ensemble.mid"
+accomp-score engrave "$work/ensemble.mid" "$work/out" --title "Tidal Study"
+```
+
+For optional audio, supply a SoundFont or isolated piano recording and checkpoint in the project directory.
+
+```bash
+accomp-score render "$work/ensemble.mid" "$work/out.wav" --soundfont "$work/bank.sf2"
+accomp-score transcribe "$work/piano.wav" "$work/solo.mid" --checkpoint "$work/model.pth" --bpm 96
 ```
 
 - **New outputs only** Target files and directories must be new. Existing paths exit nonzero.
-- **Track inspection** `inspect` prints physical zero-based track indices including conductor tracks. Pass `--piano 1` (or the inspected index) when default GM program 0 through 7 selection picks another track.
+- **Track inspection** `inspect` lists pitched tracks by physical zero-based index. Count any conductor track when interpreting these indices. Pass `--piano 1` (or the inspected index) when default GM program 0 through 7 selection picks another track.
 - **Engraving** Writes `score.musicxml`, portrait A4 `score.pdf` (Verovio, CairoSVG, system Cairo), and `audit.json`. Requires fixed 4/4 meter, SMF format 0 or 1, one channel per track, up to 4 pitched tracks including one piano, and monophonic strings. Close piano chords snap to a sixteenth grid for reading and preserve every pitch attack or fail nonzero. Keep the source MIDI as performance master. Dynamic marks are approximate.
 - **Arrangement** Write the [string parts](../../examples/strings.json) as ordered rows of `[start beat, length in beats, MIDI pitch, velocity]`. Count quarter notes from zero, including opening rests. The CLI assembles the lines you supply.
 - **Preview render** Optional system FluidSynth writes `out.wav` from a user SoundFont (`bank.sf2`). Check peak level and allow ending release.
 - **Transcription** Optional local trusted CRNN and `ffmpeg` run on isolated piano audio or stems only. Optional `--anchors tempo.json` lists `[quarter_beat, seconds]` pairs starting at `[0, 0]`.
 
-## Agent Judgment
-
-- **Bleed check** Audition stereo side channels to judge bleed before trusting transcribed notes.
-- **Musical alignment** Listen for section changes and align both pickup and last beat in `tempo.json`.
-- **Pitch repair** Audit transcribed MIDI for false upper harmonics and missing bass notes before engraving.
-- **Provenance** Distinguish newly authored arrangement parts from recovered source parts in file names and notes.
-
-For an exact reconstruction request, keep unconfirmed layers out of the main version. Compare low notes and upper partials against repeated phrases and exposed attacks. Solo the uncertain passage in the stem and the rendering at comparable levels. A loud overtone can look like a new note. If two plausible interpretations remain, identify the time and describe the uncertainty.
-
-For an arrangement, save the recovered piano separately. Sketch the bass movement first, connect inner tones by common notes or small steps, and choose where the upper strings enter. Give each line rests and a playable range. Leave the singer space at the return from a break. Compare the busiest chorus and a quiet transition with and without the added parts. Keep the added instruments on separate, muteable tracks.
-
 ## Acceptance Checks
 
-- Verify `audit.json` shows the expected track mapping and zero dropped pitch attacks. This compares MusicXML against MIDI. It cannot establish how accurately MIDI matches the recording.
+- Verify `audit.json` shows the expected track mapping and zero dropped pitch attacks. Review the hand split and confirm the printed barlines agree with the performance.
 - Review every portrait A4 PDF page for rests, ties, accidentals, key changes, staff visibility and unclipped edges. Try `--bars-per-system 3` if runs look crowded.
 - Verify WAV peak headroom and complete ending release when `render` runs.
 
