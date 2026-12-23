@@ -1,0 +1,8 @@
+{
+  "purpose": "Turn piano-led accompaniment into editable ensemble scores",
+  "inputs": ["isolated piano audio", "synchronous pitched MIDI", "authored string events"],
+  "string_event": ["onset_quarters", "length_quarters", "pitch", "velocity"],
+  "notation": {"meter": "4/4", "divisions": 4, "max_parts": 4},
+  "checks": ["pitched attack identity", "bar duration", "tie balance", "PDF page count"],
+  "outputs": ["score.pdf", "score.musicxml", "audit.json"]
+}
