@@ -10,6 +10,7 @@
 
 - Verified 22 offline tests, Ruff, the wheel build and the end-to-end study. The optional local audio smoke test rendered a piano MIDI, transcribed the WAV and engraved the result.
 - Corrected cross-hand reattacks, accidental spelling through key changes, and arrangement input validation.
+- Added [reconstruction guidance](../skills/accompaniment-score/reconstruction.md) for separation, timing, instrument choice, note repair and mix verification. The six CLI commands remain unchanged.
 
 ## Lessons Learned
 
@@ -17,3 +18,4 @@
 - Sixteenth-grid chord snapping makes A4 piano scores readable when paired with strict pitch-attack audits and retention of source MIDI as performance master.
 - Authoring string parts in quarter beats from zero keeps orchestration decisions explicit with the agent.
 - Isolated piano stems still carry side bleed, false harmonics, and missing bass notes. Check the stereo channels before mono reduction.
+- Correlated stem passes can agree on a false octave. Verify suspect attacks against the source separately from the MIDI-to-notation audit.
