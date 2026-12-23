@@ -27,15 +27,21 @@ Install system Cairo for engraving. See [audio setup](../../docs/audio.md) for o
 
 ## CLI examples
 
-The first four commands form a self-contained study. The final two need local audio resources.
+Run the study from the repository root. The temporary directory keeps the MIDI and score outside the source tree. For a real project, set `work` to a persistent project directory.
 
 ```bash
-accomp-score demo study.mid
-accomp-score inspect study.mid
-accomp-score arrange study.mid examples/strings.json ensemble.mid
-accomp-score engrave ensemble.mid out --title "Tidal Study"
-accomp-score render ensemble.mid out.wav --soundfont bank.sf2
-accomp-score transcribe piano.wav solo.mid --checkpoint model.pth --bpm 96
+work=$(mktemp -d)
+accomp-score demo "$work/study.mid"
+accomp-score inspect "$work/study.mid"
+accomp-score arrange "$work/study.mid" examples/strings.json "$work/ensemble.mid"
+accomp-score engrave "$work/ensemble.mid" "$work/out" --title "Tidal Study"
+```
+
+For optional audio, supply a SoundFont or isolated piano recording and checkpoint in the project directory.
+
+```bash
+accomp-score render "$work/ensemble.mid" "$work/out.wav" --soundfont "$work/bank.sf2"
+accomp-score transcribe "$work/piano.wav" "$work/solo.mid" --checkpoint "$work/model.pth" --bpm 96
 ```
 
 - **New outputs only** Target files and directories must be new. Existing paths exit nonzero.
